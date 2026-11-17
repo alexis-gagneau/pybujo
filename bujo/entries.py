@@ -17,10 +17,12 @@ from __future__ import annotations
 import logging
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from datetime import date, datetime, time
 from enum import Enum
 
 from bujo.exceptions import InvalidStateTransitionError
+from bujo.signifiers import Signifier, to_signifier
 from bujo.validators import clean_name, to_date, to_time
 
 logger = logging.getLogger(__name__)
@@ -91,6 +93,7 @@ class Entry(ABC):
         *,
         entry_id: str | None = None,
         created_at: datetime | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> None:
         """Initialise une entrée.
 
@@ -100,14 +103,19 @@ class Entry(ABC):
         :param entry_id: identifiant imposé. Réservé au rechargement
             d'une entrée sauvegardée ; sinon un UUID est généré.
         :param created_at: date de création imposée (même usage).
+        :param signifiers: signifiants de départ (priorité, idée).
         :raises EmptyNameError: si le nom est vide.
         :raises InvalidDateError: si la date du log est invalide.
+        :raises InvalidSignifierError: si un signifiant est inconnu.
         """
         self._id: str = entry_id or str(uuid.uuid4())
         self._name: str = clean_name(name)
         self._description: str = (description or "").strip()
         self._log_date: date = to_date(log_date)
         self._created_at: datetime = created_at or datetime.now()
+        self._signifiers: set[Signifier] = {
+            to_signifier(sig) for sig in signifiers
+        }
 
     @property
     def id(self) -> str:
@@ -145,6 +153,27 @@ class Entry(ABC):
     def created_at(self) -> datetime:
         """Date et heure de création (lecture seule)."""
         return self._created_at
+
+    @property
+    def signifiers(self) -> frozenset[Signifier]:
+        """Signifiants de l'entrée (copie non modifiable)."""
+        # frozenset : l'appelant ne peut pas modifier notre ensemble
+        # interne sans passer par add_signifier / remove_signifier.
+        return frozenset(self._signifiers)
+
+    def add_signifier(self, signifier: Signifier | str) -> None:
+        """Ajoute un signifiant (sans effet s'il est déjà présent).
+
+        :raises InvalidSignifierError: si le signifiant est inconnu.
+        """
+        self._signifiers.add(to_signifier(signifier))
+
+    def remove_signifier(self, signifier: Signifier | str) -> None:
+        """Retire un signifiant (sans effet s'il est absent).
+
+        :raises InvalidSignifierError: si le signifiant est inconnu.
+        """
+        self._signifiers.discard(to_signifier(signifier))
 
     @property
     @abstractmethod
@@ -186,6 +215,7 @@ class Task(Entry):
         state: TaskState = TaskState.TODO,
         entry_id: str | None = None,
         created_at: datetime | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> None:
         """Initialise une tâche, "à faire" par défaut.
 
@@ -198,6 +228,7 @@ class Task(Entry):
             description,
             entry_id=entry_id,
             created_at=created_at,
+            signifiers=signifiers,
         )
         self._state: TaskState = state
 
@@ -294,6 +325,7 @@ class Event(Entry):
         *,
         entry_id: str | None = None,
         created_at: datetime | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> None:
         """Initialise un événement.
 
@@ -307,6 +339,7 @@ class Event(Entry):
             description,
             entry_id=entry_id,
             created_at=created_at,
+            signifiers=signifiers,
         )
         # Attention : ``log_date`` (quand on a écrit l'événement) et
         # ``event_date`` (quand il a lieu) sont deux choses différentes.

@@ -8,6 +8,7 @@ from bujo.exceptions import (
     EntryNotFoundError,
     InvalidDateError,
     InvalidEntryTypeError,
+    InvalidSignifierError,
     InvalidStateTransitionError,
 )
 
@@ -20,6 +21,7 @@ from bujo.exceptions import (
         EntryNotFoundError("id"),
         InvalidEntryTypeError("id", "task", "note"),
         InvalidStateTransitionError("done", "todo"),
+        InvalidSignifierError("?"),
     ],
 )
 def test_all_inherit_from_bujo_error(exc: Exception) -> None:
@@ -34,6 +36,7 @@ def test_builtin_compatibility() -> None:
     assert issubclass(InvalidDateError, ValueError)
     assert issubclass(EntryNotFoundError, LookupError)
     assert issubclass(InvalidEntryTypeError, TypeError)
+    assert issubclass(InvalidSignifierError, ValueError)
 
 
 def test_messages_and_attributes() -> None:
@@ -42,3 +45,10 @@ def test_messages_and_attributes() -> None:
     assert (err.entry_id, err.expected, err.actual) == ("abc", "task", "note")
     assert "note" in str(err)
     assert "abc" in str(EntryNotFoundError("abc"))
+
+
+def test_signifier_error_keeps_value() -> None:
+    """L'erreur de signifiant garde la valeur refusée."""
+    err = InvalidSignifierError("urgent")
+    assert err.value == "urgent"
+    assert "urgent" in str(err)
