@@ -20,10 +20,12 @@ from bujo.exceptions import (
     EntryNotFoundError,
     InvalidDateError,
     InvalidEntryTypeError,
+    InvalidSignifierError,
     InvalidStateTransitionError,
 )
 from bujo.journal import Journal
 from bujo.logging_config import setup_logging, teardown_logging
+from bujo.signifiers import Signifier
 
 __version__ = "0.1.0"
 
@@ -39,9 +41,11 @@ __all__ = [
     "Event",
     "InvalidDateError",
     "InvalidEntryTypeError",
+    "InvalidSignifierError",
     "InvalidStateTransitionError",
     "Journal",
     "Note",
+    "Signifier",
     "Task",
     "TaskState",
     "format_entries",

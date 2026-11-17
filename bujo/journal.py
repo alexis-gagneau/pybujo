@@ -10,7 +10,7 @@ en Daily Logs et Monthly Logs viendra au niveau 2, par-dessus ce socle.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date, time
 
 from bujo.entries import Entry, Event, Note, Task
@@ -19,6 +19,7 @@ from bujo.exceptions import (
     InvalidDateError,
     InvalidEntryTypeError,
 )
+from bujo.signifiers import Signifier
 from bujo.validators import to_date
 
 logger = logging.getLogger(__name__)
@@ -58,17 +59,24 @@ class Journal:
         name: str,
         description: str = "",
         log_date: date | str | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> Task:
         """Ajoute une tâche "à faire".
 
         :param name: nom de la tâche (non vide).
         :param description: description libre.
         :param log_date: jour du log ; aujourd'hui par défaut.
+        :param signifiers: signifiants (priorité, idée) optionnels.
         :return: la tâche créée.
         :raises EmptyNameError: si le nom est vide.
         :raises InvalidDateError: si ``log_date`` est invalide.
         """
-        task = Task(name, self._resolve_log_date(log_date), description)
+        task = Task(
+            name,
+            self._resolve_log_date(log_date),
+            description,
+            signifiers=signifiers,
+        )
         self._store(task)
         return task
 
@@ -79,6 +87,7 @@ class Journal:
         event_time: time | str | None = None,
         description: str = "",
         log_date: date | str | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> Event:
         """Ajoute un événement.
 
@@ -87,6 +96,7 @@ class Journal:
         :param event_time: heure (optionnelle).
         :param description: description libre.
         :param log_date: jour du log ; aujourd'hui par défaut.
+        :param signifiers: signifiants optionnels.
         :return: l'événement créé.
         :raises InvalidDateError: si une date ou l'heure est invalide.
         """
@@ -96,6 +106,7 @@ class Journal:
             event_date,
             event_time,
             description,
+            signifiers=signifiers,
         )
         self._store(event)
         return event
@@ -105,15 +116,22 @@ class Journal:
         name: str,
         description: str = "",
         log_date: date | str | None = None,
+        signifiers: Iterable[Signifier | str] = (),
     ) -> Note:
         """Ajoute une note.
 
         :param name: nom de la note.
         :param description: description libre.
         :param log_date: jour du log ; aujourd'hui par défaut.
+        :param signifiers: signifiants optionnels.
         :return: la note créée.
         """
-        note = Note(name, self._resolve_log_date(log_date), description)
+        note = Note(
+            name,
+            self._resolve_log_date(log_date),
+            description,
+            signifiers=signifiers,
+        )
         self._store(note)
         return note
 
@@ -222,6 +240,36 @@ class Journal:
         logger.info("Entrée supprimée : %s (%s)", entry.name, entry.id)
 
     # ------------------------------------------------------------------
+    # Signifiants
+    # ------------------------------------------------------------------
+
+    def add_signifier(
+        self, entry_id: str, signifier: Signifier | str
+    ) -> Entry:
+        """Ajoute un signifiant (priorité, idée) à une entrée.
+
+        :raises EntryNotFoundError: si l'identifiant est inconnu.
+        :raises InvalidSignifierError: si le signifiant est inconnu.
+        """
+        entry = self.get_entry(entry_id)
+        entry.add_signifier(signifier)
+        logger.info("Signifiant %s ajouté à %s", signifier, entry.id)
+        return entry
+
+    def remove_signifier(
+        self, entry_id: str, signifier: Signifier | str
+    ) -> Entry:
+        """Retire un signifiant d'une entrée.
+
+        :raises EntryNotFoundError: si l'identifiant est inconnu.
+        :raises InvalidSignifierError: si le signifiant est inconnu.
+        """
+        entry = self.get_entry(entry_id)
+        entry.remove_signifier(signifier)
+        logger.info("Signifiant %s retiré de %s", signifier, entry.id)
+        return entry
+
+    # ------------------------------------------------------------------
     # Méthodes internes
     # ------------------------------------------------------------------
 
@@ -282,7 +330,11 @@ class Journal:
                 f"({task.log_date.isoformat()})."
             )
         transition(task)  # peut lever InvalidStateTransitionError
-        new_task = self.add_task(task.name, task.description, target)
+        # Le signifiant suit la tâche : une tâche prioritaire migrée
+        # reste prioritaire.
+        new_task = self.add_task(
+            task.name, task.description, target, task.signifiers
+        )
         logger.info(
             "Tâche %s reportée vers le %s (nouvelle tâche %s)",
             task.id,
