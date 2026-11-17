@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local work (Alexis) — not part of the project
+Sandbox/
+.DS_Store
