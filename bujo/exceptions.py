@@ -87,3 +87,18 @@ class InvalidStateTransitionError(BujoError):
         super().__init__(
             f"Transition interdite : {current!r} -> {target!r}."
         )
+
+
+class InvalidSignifierError(BujoError, ValueError):
+    """Le signifiant demandé n'existe pas (ni priorité, ni idée)."""
+
+    def __init__(self, value: object) -> None:
+        """Mémorise la valeur refusée.
+
+        :param value: ce que l'appelant a fourni comme signifiant.
+        """
+        self.value = value
+        super().__init__(
+            f"Signifiant inconnu : {value!r} "
+            "(attendu : '*' / priority ou '!' / idea)."
+        )
