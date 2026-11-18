@@ -1,10 +1,9 @@
 """Le journal : point d'entrée de la bibliothèque.
 
 La classe :class:`Journal` regroupe les entrées et expose les actions
-de l'utilisateur (ajouter, terminer, migrer, supprimer, lister).
-
-Niveau 1 : le journal est une collection plate d'entrées. L'organisation
-en Daily Logs et Monthly Logs viendra au niveau 2, par-dessus ce socle.
+de l'utilisateur (ajouter, terminer, migrer, supprimer, lister), ainsi
+que les vues par jour (:class:`DailyLog`) et par mois
+(:class:`MonthlyLog`).
 """
 
 from __future__ import annotations
@@ -19,6 +18,7 @@ from bujo.exceptions import (
     InvalidDateError,
     InvalidEntryTypeError,
 )
+from bujo.logs import DailyLog, MonthlyLog, month_start, next_month
 from bujo.signifiers import Signifier
 from bujo.validators import to_date
 
@@ -44,6 +44,12 @@ class Journal:
         #   l'affichage reste chronologique sans tri supplémentaire.
         # Une liste aurait imposé un parcours complet à chaque recherche.
         self._entries: dict[str, Entry] = {}
+        # Index secondaire {jour: [identifiants]} ajouté au niveau 2.
+        # Sans lui, afficher un Daily Log obligeait à parcourir tout le
+        # journal ; avec lui on va directement aux entrées du jour. Le
+        # prix à payer : il faut le tenir à jour dans _store() et dans
+        # delete_entry(), et nulle part ailleurs.
+        self._by_day: dict[date, list[str]] = {}
         self._today = today_provider
 
     def __len__(self) -> int:
@@ -70,6 +76,7 @@ class Journal:
         :return: la tâche créée.
         :raises EmptyNameError: si le nom est vide.
         :raises InvalidDateError: si ``log_date`` est invalide.
+        :raises InvalidSignifierError: si un signifiant est inconnu.
         """
         task = Task(
             name,
@@ -157,11 +164,10 @@ class Journal:
         :param log_date: si fourni, ne garde que les entrées de ce log.
         :return: une nouvelle liste, dans l'ordre d'ajout.
         """
-        entries = list(self._entries.values())
-        if log_date is not None:
-            day = to_date(log_date)
-            entries = [e for e in entries if e.log_date == day]
-        return entries
+        if log_date is None:
+            return list(self._entries.values())
+        day = to_date(log_date)
+        return [self._entries[i] for i in self._by_day.get(day, [])]
 
     def pending_tasks(self, log_date: date | str | None = None) -> list[Task]:
         """Liste les tâches en cours (état "à faire").
@@ -174,6 +180,49 @@ class Journal:
             for e in self.get_entries(log_date)
             if isinstance(e, Task) and e.is_pending
         ]
+
+    def daily_log(self, day: date | str | None = None) -> DailyLog:
+        """Retourne le Daily Log d'un jour (aujourd'hui par défaut).
+
+        :param day: le jour voulu.
+        :raises InvalidDateError: si le jour est invalide.
+        """
+        target = self._resolve_log_date(day)
+        return DailyLog(target, self.get_entries(target))
+
+    def monthly_log(
+        self, year: int | None = None, month: int | None = None
+    ) -> MonthlyLog:
+        """Retourne le Monthly Log d'un mois (mois en cours par défaut).
+
+        Il contient les entrées dont le log tombe dans le mois et, dans
+        son calendrier, les événements qui *ont lieu* dans le mois, même
+        s'ils ont été notés un autre mois.
+
+        :param year: année (année courante si omise).
+        :param month: mois de 1 à 12 (mois courant si omis).
+        :raises InvalidDateError: si l'année ou le mois est invalide.
+        """
+        today = self._today()
+        year = today.year if year is None else year
+        month = today.month if month is None else month
+        month_start(year, month)  # lève InvalidDateError si invalide
+
+        days = sorted(
+            d for d in self._by_day if (d.year, d.month) == (year, month)
+        )
+        entries = [e for d in days for e in self.get_entries(d)]
+        # Le calendrier ne peut pas s'appuyer sur l'index par jour, qui
+        # est basé sur la date du log et non sur celle de l'événement :
+        # on parcourt donc tous les événements. C'est en O(n), acceptable
+        # pour un journal personnel.
+        calendar = [
+            e
+            for e in self._entries.values()
+            if isinstance(e, Event)
+            and (e.event_date.year, e.event_date.month) == (year, month)
+        ]
+        return MonthlyLog(year, month, entries, calendar)
 
     # ------------------------------------------------------------------
     # Cycle de vie des tâches
@@ -209,7 +258,8 @@ class Journal:
         """Migre une tâche vers un autre jour.
 
         L'ancienne tâche passe à l'état "migrée" et une nouvelle tâche
-        "à faire" est créée dans le log de ``target_date``.
+        "à faire" est créée dans le log de ``target_date``, avec le même
+        nom, la même description et les mêmes signifiants.
 
         :param entry_id: identifiant de la tâche à migrer.
         :param target_date: jour de destination (postérieur au log
@@ -230,6 +280,53 @@ class Journal:
         """
         return self._carry_over(entry_id, target_date, Task.schedule)
 
+    def migrate_pending(
+        self, from_day: date | str, to_day: date | str
+    ) -> list[Task]:
+        """Migre toutes les tâches en cours d'un jour vers un autre.
+
+        C'est le geste de fin de journée du Bullet Journal : tout ce qui
+        n'est pas fini est reporté.
+
+        :param from_day: jour à "nettoyer".
+        :param to_day: jour de destination (strictement postérieur).
+        :return: les nouvelles tâches créées à la destination.
+        :raises InvalidDateError: si une date est invalide ou si la
+            destination n'est pas postérieure. Dans ce cas, rien n'est
+            migré.
+        """
+        source = to_date(from_day)
+        target = to_date(to_day)
+        # On valide *avant* de migrer quoi que ce soit : une migration
+        # en lot ne doit pas s'arrêter au milieu.
+        self._ensure_forward(source, target)
+        return self._migrate_all(self.pending_tasks(source), target)
+
+    def migrate_month(self, year: int, month: int) -> list[Task]:
+        """Migre les tâches en cours d'un mois vers le mois suivant.
+
+        Les nouvelles tâches sont créées au 1er jour du mois suivant
+        (le Monthly Log suivant n'a pas de jour précis, et le 1er est le
+        choix le plus naturel). Décembre migre vers janvier de l'année
+        suivante.
+
+        :param year: année du mois à migrer.
+        :param month: mois à migrer (1 à 12).
+        :return: les nouvelles tâches créées.
+        :raises InvalidDateError: si l'année ou le mois est invalide.
+        """
+        month_start(year, month)
+        target = month_start(*next_month(year, month))
+        pending = self.monthly_log(year, month).pending_tasks
+        logger.info(
+            "Migration du mois %04d-%02d : %d tâche(s) vers le %s",
+            year,
+            month,
+            len(pending),
+            target.isoformat(),
+        )
+        return self._migrate_all(pending, target)
+
     def delete_entry(self, entry_id: str) -> None:
         """Supprime définitivement une entrée (tâche, événement, note).
 
@@ -237,6 +334,13 @@ class Journal:
         """
         entry = self.get_entry(entry_id)
         del self._entries[entry_id]
+        # Mise à jour de l'index par jour ; on supprime la clé quand le
+        # jour devient vide pour que monthly_log() ne voie pas de jours
+        # fantômes.
+        ids = self._by_day[entry.log_date]
+        ids.remove(entry_id)
+        if not ids:
+            del self._by_day[entry.log_date]
         logger.info("Entrée supprimée : %s (%s)", entry.name, entry.id)
 
     # ------------------------------------------------------------------
@@ -278,8 +382,9 @@ class Journal:
         return self._today() if log_date is None else to_date(log_date)
 
     def _store(self, entry: Entry) -> None:
-        """Range une entrée dans le journal et trace l'ajout."""
+        """Range une entrée dans le journal, l'indexe et trace l'ajout."""
         self._entries[entry.id] = entry
+        self._by_day.setdefault(entry.log_date, []).append(entry.id)
         logger.info(
             "Ajout %s : %s (%s) au log du %s",
             entry.kind,
@@ -300,6 +405,26 @@ class Journal:
             raise InvalidEntryTypeError(entry_id, "task", entry.kind)
         return entry
 
+    @staticmethod
+    def _ensure_forward(origin: date, target: date) -> None:
+        """Vérifie que ``target`` est strictement après ``origin``."""
+        if target <= origin:
+            logger.error(
+                "Destination %s non postérieure au log %s",
+                target.isoformat(),
+                origin.isoformat(),
+            )
+            raise InvalidDateError(
+                f"La destination ({target.isoformat()}) doit être "
+                f"postérieure au log d'origine ({origin.isoformat()})."
+            )
+
+    def _migrate_all(self, tasks: list[Task], target: date) -> list[Task]:
+        """Migre une liste de tâches vers ``target``."""
+        # ``tasks`` est déjà une liste figée : les nouvelles tâches
+        # créées pendant la boucle ne sont donc pas re-migrées.
+        return [self.migrate_task(t.id, target) for t in tasks]
+
     def _carry_over(
         self,
         entry_id: str,
@@ -317,21 +442,10 @@ class Journal:
         """
         task = self._get_task(entry_id)
         target = to_date(target_date)
-        if target <= task.log_date:
-            logger.error(
-                "Destination %s non postérieure au log %s (tâche %s)",
-                target.isoformat(),
-                task.log_date.isoformat(),
-                task.id,
-            )
-            raise InvalidDateError(
-                f"La destination ({target.isoformat()}) doit être "
-                f"postérieure au log d'origine "
-                f"({task.log_date.isoformat()})."
-            )
+        self._ensure_forward(task.log_date, target)
         transition(task)  # peut lever InvalidStateTransitionError
-        # Le signifiant suit la tâche : une tâche prioritaire migrée
-        # reste prioritaire.
+        # La priorité (ou l'idée) suit la tâche : une tâche prioritaire
+        # migrée reste prioritaire.
         new_task = self.add_task(
             task.name, task.description, target, task.signifiers
         )
