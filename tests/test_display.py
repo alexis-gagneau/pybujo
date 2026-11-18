@@ -1,6 +1,12 @@
 """Tests de la mise en forme texte."""
 
-from bujo import Journal, format_entries, format_entry
+from bujo import (
+    Journal,
+    format_daily_log,
+    format_entries,
+    format_entry,
+    format_monthly_log,
+)
 
 
 def test_format_task(journal: Journal) -> None:
@@ -52,3 +58,88 @@ def test_format_entries(journal: Journal) -> None:
 def test_format_entries_empty() -> None:
     """Une liste vide donne un message explicite."""
     assert format_entries([]) == "(aucune entrée)"
+
+
+def test_priority_prefix(journal: Journal) -> None:
+    """Le signifiant s'affiche devant le symbole."""
+    task = journal.add_task("rapport", signifiers=["*"])
+    assert format_entry(task) == "* • rapport"
+
+
+def test_signifier_order_is_stable(journal: Journal) -> None:
+    """"*" passe toujours avant "!", quel que soit l'ordre d'ajout."""
+    note = journal.add_note("idée", signifiers=["!", "*"])
+    assert format_entry(note) == "*! – idée"
+
+
+def test_signifier_with_state(journal: Journal) -> None:
+    """Le signifiant et le symbole d'état se combinent."""
+    task = journal.add_task("rapport", signifiers=["!"])
+    journal.complete_task(task.id)
+    assert format_entry(task) == "! × rapport"
+
+
+def test_format_daily_log(journal: Journal) -> None:
+    """Un Daily Log a un titre en français et les symboles."""
+    journal.add_task("rapport", signifiers=["*"])
+    journal.add_event("dentiste", "2026-11-10", "14:30")
+    journal.add_note("idée")
+    text = format_daily_log(journal.daily_log())
+    assert text == (
+        "== Lundi 2 novembre 2026 ==\n"
+        "* • rapport\n"
+        "○ dentiste (2026-11-10 14:30)\n"
+        "– idée"
+    )
+
+
+def test_format_empty_daily_log(journal: Journal) -> None:
+    """Un jour vide est affiché proprement."""
+    text = format_daily_log(journal.daily_log("2026-08-15"))
+    assert text == "== Samedi 15 août 2026 ==\n(aucune entrée)"
+
+
+def test_daily_log_options(journal: Journal) -> None:
+    """Les options id et description sont transmises."""
+    task = journal.add_task("a", "détail")
+    text = format_daily_log(
+        journal.daily_log(), show_id=True, show_description=True
+    )
+    assert f"• a : détail [{task.id}]" in text
+
+
+def test_format_monthly_log(journal: Journal) -> None:
+    """Un Monthly Log affiche calendrier puis tâches."""
+    journal.add_event("dentiste", "2026-11-10", "14:30")
+    journal.add_event("fête", "2026-11-21")
+    journal.add_task("rapport", signifiers=["*"])
+    text = format_monthly_log(journal.monthly_log())
+    assert text == (
+        "== Novembre 2026 ==\n"
+        "Calendrier\n"
+        " 10 mar. ○ dentiste (14:30)\n"
+        " 21 sam. ○ fête\n"
+        "Tâches\n"
+        "* • rapport"
+    )
+
+
+def test_format_empty_monthly_log(journal: Journal) -> None:
+    """Un mois vide a des messages explicites."""
+    text = format_monthly_log(journal.monthly_log(2027, 1))
+    assert text == (
+        "== Janvier 2027 ==\n"
+        "Calendrier\n"
+        "(aucun événement)\n"
+        "Tâches\n"
+        "(aucune entrée)"
+    )
+
+
+def test_monthly_log_options(journal: Journal) -> None:
+    """Les options sont transmises à la liste des tâches."""
+    task = journal.add_task("a", "détail")
+    text = format_monthly_log(
+        journal.monthly_log(), show_id=True, show_description=True
+    )
+    assert f"• a : détail [{task.id}]" in text
