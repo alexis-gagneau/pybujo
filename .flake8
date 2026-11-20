@@ -1,0 +1,4 @@
+[flake8]
+# On garde la limite PEP 8 par défaut (79 caractères).
+max-line-length = 79
+exclude = .git,__pycache__,docs/_build,build,.venv
