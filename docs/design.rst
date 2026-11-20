@@ -33,3 +33,40 @@ Logging
 Pas de ``print``
    Le module ``display`` retourne des chaînes ; c'est à l'application de
    les afficher.
+
+Niveau 2
+--------
+
+Index par jour
+   En plus du dictionnaire principal, le journal garde
+   ``{jour: [identifiants]}``. Afficher un Daily Log n'oblige plus à
+   parcourir tout le journal. Il faut le tenir à jour dans deux méthodes
+   seulement (``_store`` et ``delete_entry``).
+
+Logs = vues instantanées
+   ``DailyLog`` et ``MonthlyLog`` sont construits à la demande à partir
+   du journal. Stocker les entrées dans le journal *et* dans des logs
+   aurait obligé à synchroniser les deux à chaque suppression ou
+   migration.
+
+Calendrier du mois
+   Il se base sur la date de l'événement (``event_date``) et non sur la
+   date du log : un rendez-vous noté en octobre pour novembre apparaît
+   dans le calendrier de novembre.
+
+Signifiants indépendants du type
+   Ils sont portés par ``Entry`` (et non par ``Task``) et se combinent :
+   une note peut être à la fois une priorité et une idée.
+
+Migration en lot atomique
+   Les dates sont validées avant de migrer la première tâche. Les
+   nouvelles tâches créées pendant la boucle ne sont pas re-migrées
+   (on travaille sur une liste figée).
+
+Migration de fin de mois
+   Les tâches arrivent le 1er du mois suivant ; décembre passe à janvier
+   de l'année suivante.
+
+Noms de jours et de mois écrits à la main
+   Le module ``locale`` dépend de la machine ; on veut des tests
+   reproductibles.

@@ -7,6 +7,28 @@ Journal
 .. autoclass:: bujo.journal.Journal
    :members:
 
+Daily et Monthly Logs
+---------------------
+
+.. autoclass:: bujo.logs.DailyLog
+   :members:
+
+.. autoclass:: bujo.logs.MonthlyLog
+   :members:
+
+.. autofunction:: bujo.logs.month_start
+
+.. autofunction:: bujo.logs.next_month
+
+Signifiants
+-----------
+
+.. autoclass:: bujo.signifiers.Signifier
+   :members:
+   :undoc-members:
+
+.. autofunction:: bujo.signifiers.to_signifier
+
 Entrées
 -------
 
