@@ -13,7 +13,7 @@ Projet réalisé dans le cadre du cours de développement Python.
 |--------|---------|------|
 | 1 | Socle : tâches, événements, notes, cycle de vie, exceptions, logs, tests, CI, docs | fait |
 | 2 | Daily / Monthly Logs, migration en lot, signifiants, affichage par log | fait |
-| 3 | Future Log, collections, JSON, Markdown, recherche | à faire |
+| 3 | Future Log, collections, JSON, Markdown, recherche | fait |
 
 ## Installation
 
