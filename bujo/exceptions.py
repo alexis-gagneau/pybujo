@@ -87,3 +87,66 @@ class InvalidStateTransitionError(BujoError):
         super().__init__(
             f"Transition interdite : {current!r} -> {target!r}."
         )
+
+
+class InvalidSignifierError(BujoError, ValueError):
+    """Le signifiant demandé n'existe pas (ni priorité, ni idée)."""
+
+    def __init__(self, value: object) -> None:
+        """Mémorise la valeur refusée.
+
+        :param value: ce que l'appelant a fourni comme signifiant.
+        """
+        self.value = value
+        super().__init__(
+            f"Signifiant inconnu : {value!r} "
+            "(attendu : '*' / priority ou '!' / idea)."
+        )
+
+
+class CollectionNotFoundError(BujoError, LookupError):
+    """Aucune collection ne porte ce nom."""
+
+    def __init__(self, name: str) -> None:
+        """Mémorise le nom introuvable.
+
+        :param name: le nom de collection qui a été cherché.
+        """
+        self.name = name
+        super().__init__(f"Aucune collection nommée {name!r}.")
+
+
+class DuplicateCollectionError(BujoError, ValueError):
+    """Une collection de ce nom existe déjà (casse ignorée)."""
+
+    def __init__(self, name: str) -> None:
+        """Mémorise le nom en double.
+
+        :param name: le nom de collection refusé.
+        """
+        self.name = name
+        super().__init__(f"La collection {name!r} existe déjà.")
+
+
+class DuplicateEntryError(BujoError, ValueError):
+    """Une entrée avec le même identifiant est déjà dans le journal."""
+
+    def __init__(self, entry_id: str) -> None:
+        """Mémorise l'identifiant en double.
+
+        :param entry_id: l'identifiant refusé.
+        """
+        self.entry_id = entry_id
+        super().__init__(f"L'identifiant {entry_id!r} est déjà utilisé.")
+
+
+class InvalidSearchError(BujoError, ValueError):
+    """Un critère de recherche est invalide (type inconnu, mot vide...)."""
+
+
+class StorageError(BujoError):
+    """Problème de lecture ou d'écriture d'un fichier."""
+
+
+class InvalidFileFormatError(StorageError, ValueError):
+    """Le contenu d'un fichier de sauvegarde n'est pas valide."""
