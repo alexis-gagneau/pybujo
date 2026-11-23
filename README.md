@@ -6,7 +6,7 @@ Daily / Monthly Logs, la migration, le Future Log, les collections, la
 recherche, la sauvegarde JSON et l'export Markdown.
 Projet réalisé dans le cadre du cours de développement Python.
 
-**Équipe :** _[noms des membres]_
+**Équipe :** Victor Ji et Alexis Gagneau
 
 ## État d'avancement
 
