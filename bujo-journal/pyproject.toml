@@ -1,0 +1,25 @@
+# Configuration des outils (pas encore du packaging : voir la partie
+# bonus du sujet pour la publication sur PyPI).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Permet d'importer le package `bujo` depuis la racine sans l'installer.
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["bujo"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.interrogate]
+# La CI exige une docstring partout : modules, classes, fonctions,
+# méthodes (y compris __init__ et les méthodes spéciales).
+fail-under = 100
+ignore-init-module = false
+ignore-magic = false
+ignore-semiprivate = false
+ignore-private = false
+verbose = 1
+exclude = ["docs", "build"]
