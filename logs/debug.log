@@ -1,20 +1,20 @@
-2026-10-24 13:11:43,531 | DEBUG    | bujo | Logging initialisé dans /home/claude/bujo-journal/logs
-2026-10-24 13:11:43,531 | INFO     | bujo.journal | Ajout task : Faire les courses (1381224b-8f3b-40c4-9394-2912876e3c6e) au log du 2026-10-24
-2026-10-24 13:11:43,531 | INFO     | bujo.journal | Ajout task : Écrire le rapport (5d6ef7c6-c4cb-413e-a31c-68a2d5737dda) au log du 2026-10-24
-2026-10-24 13:11:43,531 | INFO     | bujo.journal | Ajout task : Ranger le bureau (5e19d5ca-dff8-4e00-a3da-5f72490b000f) au log du 2026-10-24
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Ajout event : Rendez-vous dentiste (57b55a16-9736-4d68-8e22-4ee6d20f1b0a) au log du 2026-10-24
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Ajout note : Tester l'export Markdown (9757aae2-e381-4f1e-abc1-49db70a3888b) au log du 2026-10-24
-2026-10-24 13:11:43,532 | DEBUG    | bujo.entries | Tâche 1381224b-8f3b-40c4-9394-2912876e3c6e : todo -> done
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Tâche terminée : Faire les courses (1381224b-8f3b-40c4-9394-2912876e3c6e)
-2026-10-24 13:11:43,532 | DEBUG    | bujo.entries | Tâche 5e19d5ca-dff8-4e00-a3da-5f72490b000f : todo -> abandoned
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Tâche abandonnée : Ranger le bureau (5e19d5ca-dff8-4e00-a3da-5f72490b000f)
-2026-10-24 13:11:43,532 | DEBUG    | bujo.entries | Tâche 5d6ef7c6-c4cb-413e-a31c-68a2d5737dda : todo -> migrated
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Ajout task : Écrire le rapport (8d5a024a-8f45-4748-a7ff-c386d2f7744a) au log du 2026-10-25
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Tâche 5d6ef7c6-c4cb-413e-a31c-68a2d5737dda reportée vers le 2026-10-25 (nouvelle tâche 8d5a024a-8f45-4748-a7ff-c386d2f7744a)
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Migration du mois 2026-10 : 1 tâche(s) vers le 2026-11-01
-2026-10-24 13:11:43,532 | DEBUG    | bujo.entries | Tâche 8d5a024a-8f45-4748-a7ff-c386d2f7744a : todo -> migrated
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Ajout task : Écrire le rapport (b1c57458-7686-40c2-ad1d-129950228182) au log du 2026-11-01
-2026-10-24 13:11:43,532 | INFO     | bujo.journal | Tâche 8d5a024a-8f45-4748-a7ff-c386d2f7744a reportée vers le 2026-11-01 (nouvelle tâche b1c57458-7686-40c2-ad1d-129950228182)
-2026-10-24 13:11:43,532 | ERROR    | bujo.entries | Transition refusée pour la tâche 5e19d5ca-dff8-4e00-a3da-5f72490b000f : abandoned -> done
-2026-10-24 13:11:43,532 | ERROR    | bujo.journal | Entrée introuvable : id-inexistant
-2026-10-24 13:11:43,532 | ERROR    | bujo.journal | Destination 2026-10-24 non postérieure au log 2026-10-25
+2026-11-23 19:37:09,189 | DEBUG    | bujo | Logging initialisé dans /Users/cuper-alexis.gagneau/dev/pybujo/logs
+2026-11-23 19:37:09,189 | INFO     | bujo.journal | Ajout task : Faire les courses (219251a6-deba-462b-b627-8736991af3b0) au log du 2026-11-23
+2026-11-23 19:37:09,189 | INFO     | bujo.journal | Ajout task : Écrire le rapport (51a43658-a477-4ea3-beb5-26893df41167) au log du 2026-11-23
+2026-11-23 19:37:09,189 | INFO     | bujo.journal | Ajout task : Ranger le bureau (fcb8d376-850c-4067-95f8-4ab6752d20f2) au log du 2026-11-23
+2026-11-23 19:37:09,189 | INFO     | bujo.journal | Ajout event : Rendez-vous dentiste (6ea76d37-9f0d-428d-ba01-f535e5201a6a) au log du 2026-11-23
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Ajout note : Tester l'export Markdown (d4060ad5-c9bf-42d8-a676-769004daa5b9) au log du 2026-11-23
+2026-11-23 19:37:09,190 | DEBUG    | bujo.entries | Tâche 219251a6-deba-462b-b627-8736991af3b0 : todo -> done
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Tâche terminée : Faire les courses (219251a6-deba-462b-b627-8736991af3b0)
+2026-11-23 19:37:09,190 | DEBUG    | bujo.entries | Tâche fcb8d376-850c-4067-95f8-4ab6752d20f2 : todo -> abandoned
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Tâche abandonnée : Ranger le bureau (fcb8d376-850c-4067-95f8-4ab6752d20f2)
+2026-11-23 19:37:09,190 | DEBUG    | bujo.entries | Tâche 51a43658-a477-4ea3-beb5-26893df41167 : todo -> migrated
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Ajout task : Écrire le rapport (f8d470b9-4009-477d-97a0-d52fe9b24c2a) au log du 2026-11-24
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Tâche 51a43658-a477-4ea3-beb5-26893df41167 reportée vers le 2026-11-24 (nouvelle tâche f8d470b9-4009-477d-97a0-d52fe9b24c2a)
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Migration du mois 2026-11 : 1 tâche(s) vers le 2026-12-01
+2026-11-23 19:37:09,190 | DEBUG    | bujo.entries | Tâche f8d470b9-4009-477d-97a0-d52fe9b24c2a : todo -> migrated
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Ajout task : Écrire le rapport (9ebffa29-0fb1-470c-a03a-9e7c073c5e83) au log du 2026-12-01
+2026-11-23 19:37:09,190 | INFO     | bujo.journal | Tâche f8d470b9-4009-477d-97a0-d52fe9b24c2a reportée vers le 2026-12-01 (nouvelle tâche 9ebffa29-0fb1-470c-a03a-9e7c073c5e83)
+2026-11-23 19:37:09,190 | ERROR    | bujo.entries | Transition refusée pour la tâche fcb8d376-850c-4067-95f8-4ab6752d20f2 : abandoned -> done
+2026-11-23 19:37:09,190 | ERROR    | bujo.journal | Entrée introuvable : id-inexistant
+2026-11-23 19:37:09,190 | ERROR    | bujo.journal | Destination 2026-11-23 non postérieure au log 2026-11-24

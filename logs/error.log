@@ -1,3 +1,3 @@
-2026-10-24 13:11:43,532 | ERROR    | bujo.entries | Transition refusée pour la tâche 5e19d5ca-dff8-4e00-a3da-5f72490b000f : abandoned -> done
-2026-10-24 13:11:43,532 | ERROR    | bujo.journal | Entrée introuvable : id-inexistant
-2026-10-24 13:11:43,532 | ERROR    | bujo.journal | Destination 2026-10-24 non postérieure au log 2026-10-25
+2026-11-23 19:37:09,190 | ERROR    | bujo.entries | Transition refusée pour la tâche fcb8d376-850c-4067-95f8-4ab6752d20f2 : abandoned -> done
+2026-11-23 19:37:09,190 | ERROR    | bujo.journal | Entrée introuvable : id-inexistant
+2026-11-23 19:37:09,190 | ERROR    | bujo.journal | Destination 2026-11-23 non postérieure au log 2026-11-24
