@@ -94,6 +94,7 @@ class Entry(ABC):
         entry_id: str | None = None,
         created_at: datetime | None = None,
         signifiers: Iterable[Signifier | str] = (),
+        collection: str | None = None,
     ) -> None:
         """Initialise une entrée.
 
@@ -104,6 +105,8 @@ class Entry(ABC):
             d'une entrée sauvegardée ; sinon un UUID est généré.
         :param created_at: date de création imposée (même usage).
         :param signifiers: signifiants de départ (priorité, idée).
+        :param collection: nom de la collection de rattachement. C'est
+            le :class:`Journal` qui vérifie que la collection existe.
         :raises EmptyNameError: si le nom est vide.
         :raises InvalidDateError: si la date du log est invalide.
         :raises InvalidSignifierError: si un signifiant est inconnu.
@@ -116,6 +119,9 @@ class Entry(ABC):
         self._signifiers: set[Signifier] = {
             to_signifier(sig) for sig in signifiers
         }
+        self._collection: str | None = (
+            None if collection is None else clean_name(collection)
+        )
 
     @property
     def id(self) -> str:
@@ -153,6 +159,20 @@ class Entry(ABC):
     def created_at(self) -> datetime:
         """Date et heure de création (lecture seule)."""
         return self._created_at
+
+    @property
+    def collection(self) -> str | None:
+        """Nom de la collection de rattachement (``None`` si aucune)."""
+        return self._collection
+
+    @collection.setter
+    def collection(self, value: str | None) -> None:
+        """Rattache l'entrée à une collection (ou la détache avec None).
+
+        À utiliser via ``Journal.add_to_collection`` : seul le journal
+        sait si la collection existe vraiment.
+        """
+        self._collection = None if value is None else clean_name(value)
 
     @property
     def signifiers(self) -> frozenset[Signifier]:
@@ -216,6 +236,7 @@ class Task(Entry):
         entry_id: str | None = None,
         created_at: datetime | None = None,
         signifiers: Iterable[Signifier | str] = (),
+        collection: str | None = None,
     ) -> None:
         """Initialise une tâche, "à faire" par défaut.
 
@@ -229,6 +250,7 @@ class Task(Entry):
             entry_id=entry_id,
             created_at=created_at,
             signifiers=signifiers,
+            collection=collection,
         )
         self._state: TaskState = state
 
@@ -326,6 +348,7 @@ class Event(Entry):
         entry_id: str | None = None,
         created_at: datetime | None = None,
         signifiers: Iterable[Signifier | str] = (),
+        collection: str | None = None,
     ) -> None:
         """Initialise un événement.
 
@@ -340,6 +363,7 @@ class Event(Entry):
             entry_id=entry_id,
             created_at=created_at,
             signifiers=signifiers,
+            collection=collection,
         )
         # Attention : ``log_date`` (quand on a écrit l'événement) et
         # ``event_date`` (quand il a lieu) sont deux choses différentes.

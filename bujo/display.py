@@ -10,8 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from datetime import date
+
+from bujo.collection import Collection
 from bujo.entries import Entry, Event
-from bujo.logs import DailyLog, MonthlyLog
+from bujo.index import JournalIndex
+from bujo.logs import DailyLog, FutureLog, MonthlyLog
 from bujo.signifiers import Signifier
 
 # Noms en français écrits "à la main" plutôt que via le module locale :
@@ -40,6 +44,19 @@ _MONTHS = (
     "novembre",
     "décembre",
 )
+
+
+def day_title(day: date) -> str:
+    """Titre français d'un jour : ``Lundi 2 novembre 2026``."""
+    return (
+        f"{_WEEKDAYS[day.weekday()].capitalize()} {day.day} "
+        f"{_MONTHS[day.month - 1]} {day.year}"
+    )
+
+
+def month_title(year: int, month: int) -> str:
+    """Titre français d'un mois : ``Novembre 2026``."""
+    return f"{_MONTHS[month - 1].capitalize()} {year}"
 
 
 def format_entry(
@@ -109,15 +126,10 @@ def format_daily_log(
     :param log: le log à afficher.
     :return: le texte, titre compris.
     """
-    day = log.day
-    title = (
-        f"{_WEEKDAYS[day.weekday()].capitalize()} {day.day} "
-        f"{_MONTHS[day.month - 1]} {day.year}"
-    )
     body = format_entries(
         log.entries, show_id=show_id, show_description=show_description
     )
-    return f"== {title} ==\n{body}"
+    return f"== {day_title(log.day)} ==\n{body}"
 
 
 def format_monthly_log(
@@ -138,10 +150,9 @@ def format_monthly_log(
     :param log: le log à afficher.
     :return: le texte, titre compris.
     """
-    title = f"{_MONTHS[log.month - 1].capitalize()} {log.year}"
-    lines = [f"== {title} ==", "Calendrier"]
+    lines = [f"== {month_title(log.year, log.month)} ==", "Calendrier"]
     if log.calendar:
-        lines.extend(_calendar_line(event) for event in log.calendar)
+        lines.extend(format_calendar_line(event) for event in log.calendar)
     else:
         lines.append("(aucun événement)")
     lines.append("Tâches")
@@ -155,7 +166,7 @@ def format_monthly_log(
     return "\n".join(lines)
 
 
-def _calendar_line(event: Event) -> str:
+def format_calendar_line(event: Event) -> str:
     """Ligne de calendrier : jour, abréviation, symbole, nom, heure."""
     day = event.event_date
     weekday = _WEEKDAYS[day.weekday()][:3]
@@ -163,3 +174,73 @@ def _calendar_line(event: Event) -> str:
     if event.event_time is not None:
         line += f" ({event.event_time.strftime('%H:%M')})"
     return line
+
+
+def format_future_log(
+    log: FutureLog,
+    show_id: bool = False,
+    show_description: bool = False,
+) -> str:
+    """Affiche le Future Log : un Monthly Log par mois à venir.
+
+    :param log: le Future Log à afficher.
+    :return: le texte, titre compris.
+    """
+    parts = [
+        format_monthly_log(
+            month, show_id=show_id, show_description=show_description
+        )
+        for month in log.months
+    ]
+    return "\n\n".join(["== Future Log =="] + parts)
+
+
+def format_index(index: JournalIndex) -> str:
+    """Affiche l'Index : logs par mois et par jour, puis collections.
+
+    Exemple::
+
+        == Index ==
+        Logs
+          Novembre 2026 (3)
+            2026-11-02 (2)
+            2026-11-03 (1)
+        Collections
+          Lecture (4)
+
+    :param index: l'index à afficher.
+    :return: le texte, titre compris.
+    """
+    lines = ["== Index ==", "Logs"]
+    if not index.months:
+        lines.append("  (aucun log)")
+    for month in index.months:
+        lines.append(
+            f"  {month_title(month.year, month.month)} ({month.count})"
+        )
+        for day in month.days:
+            lines.append(f"    {day.day.isoformat()} ({day.count})")
+    lines.append("Collections")
+    if not index.collections:
+        lines.append("  (aucune collection)")
+    for item in index.collections:
+        lines.append(f"  {item.name} ({item.count})")
+    return "\n".join(lines)
+
+
+def format_collection(
+    collection: Collection,
+    entries: Iterable[Entry],
+    show_id: bool = False,
+    show_description: bool = False,
+) -> str:
+    """Affiche une collection : son titre puis ses entrées.
+
+    :param collection: la collection.
+    :param entries: ses entrées (voir ``Journal.collection_entries``).
+    :return: le texte, titre compris.
+    """
+    body = format_entries(
+        entries, show_id=show_id, show_description=show_description
+    )
+    return f"== {collection.name} ==\n{body}"

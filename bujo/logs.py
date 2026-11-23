@@ -161,3 +161,45 @@ class MonthlyLog:
         for entry in self._entries:
             by_day.setdefault(entry.log_date, []).append(entry)
         return [DailyLog(day, by_day[day]) for day in sorted(by_day)]
+
+
+class FutureLog:
+    """Vue des mois à venir : ce qui est planifié plus tard.
+
+    Le Future Log couvre les mois *après* le mois courant. Il n'a pas de
+    stockage propre : une tâche planifiée est simplement une tâche dont
+    le log tombe dans un mois futur, et un événement lointain est un
+    événement dont la date tombe dans un mois futur. Le Future Log les
+    regroupe mois par mois, en réutilisant :class:`MonthlyLog`.
+    """
+
+    def __init__(self, months: Iterable[MonthlyLog]) -> None:
+        """Crée la vue à partir de Monthly Logs consécutifs.
+
+        :param months: les mois à venir, dans l'ordre chronologique.
+        """
+        self._months: list[MonthlyLog] = list(months)
+
+    @property
+    def months(self) -> list[MonthlyLog]:
+        """Les mois couverts, dans l'ordre (copie)."""
+        return list(self._months)
+
+    @property
+    def tasks(self) -> list[Task]:
+        """Toutes les tâches planifiées sur ces mois."""
+        return [t for m in self._months for t in m.tasks]
+
+    @property
+    def pending_tasks(self) -> list[Task]:
+        """Les tâches planifiées encore à faire."""
+        return [t for t in self.tasks if t.is_pending]
+
+    @property
+    def calendar(self) -> list[Event]:
+        """Tous les événements à venir, dans l'ordre chronologique."""
+        return [e for m in self._months for e in m.calendar]
+
+    def is_empty(self) -> bool:
+        """Vrai si aucun mois ne contient ni entrée ni événement."""
+        return not any(m.entries or m.calendar for m in self._months)
