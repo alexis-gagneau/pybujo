@@ -49,6 +49,7 @@ from bujo.journal import Journal
 from bujo.logging_config import setup_logging, teardown_logging
 from bujo.logs import DailyLog, FutureLog, MonthlyLog
 from bujo.signifiers import Signifier
+from bujo.search import search_entries
 from bujo.storage import load_journal, save_journal
 
 __version__ = "0.3.0"
@@ -96,6 +97,7 @@ __all__ = [
     "monthly_log_to_markdown",
     "save_journal",
     "save_markdown",
+    "search_entries",
     "setup_logging",
     "teardown_logging",
 ]
