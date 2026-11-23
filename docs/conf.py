@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 project = "bujo"
 author = "Équipe bujo"
-release = "0.2.0"
+release = "0.3.0"
 language = "fr"
 
 extensions = [

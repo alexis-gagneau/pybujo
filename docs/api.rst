@@ -29,6 +29,37 @@ Signifiants
 
 .. autofunction:: bujo.signifiers.to_signifier
 
+.. autoclass:: bujo.logs.FutureLog
+   :members:
+
+Collections et index
+--------------------
+
+.. autoclass:: bujo.collection.Collection
+   :members:
+
+.. automodule:: bujo.index
+   :members:
+
+Recherche
+---------
+
+.. autofunction:: bujo.search.search_entries
+
+.. autofunction:: bujo.search.normalize_text
+
+Sauvegarde et export
+--------------------
+
+.. automodule:: bujo.storage
+   :members: save_journal, load_journal, journal_to_dict, journal_from_dict
+
+.. automodule:: bujo.export
+   :members:
+
+.. automodule:: bujo.fileio
+   :members:
+
 Entrées
 -------
 

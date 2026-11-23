@@ -103,6 +103,82 @@ Les tâches d'origine passent à l'état *migrée*, les terminées et les
 abandonnées restent en place. Si les dates sont invalides (destination
 non postérieure par exemple), rien n'est migré.
 
+Future Log et planification
+---------------------------
+
+.. code-block:: python
+
+   # noter directement une tâche dans le futur
+   journal.plan_task("Déclaration d'impôts", "2027-02-10")
+
+   # ou planifier une tâche existante (elle passe à l'état « planifiée »)
+   journal.schedule_task(task.id, "2027-01-15")
+
+   print(format_future_log(journal.future_log(6)))
+
+Le Future Log couvre les mois **après** le mois courant. Il n'a pas de
+stockage propre : il regroupe les tâches dont le log tombe dans un mois
+futur et les événements dont la date tombe dans un mois futur.
+
+Collections et index
+--------------------
+
+.. code-block:: python
+
+   journal.create_collection("Lecture", "Livres à lire")
+   journal.add_note("Dune", collection="Lecture")
+   journal.add_to_collection(task.id, "lecture")   # casse ignorée
+
+   print(format_collection(
+       journal.get_collection("Lecture"),
+       journal.collection_entries("Lecture"),
+   ))
+   print(format_index(journal.index()))
+
+Une entrée appartient à au plus une collection. Supprimer une collection
+(``delete_collection``) détache ses entrées sans les supprimer.
+
+Recherche
+---------
+
+Tous les critères sont combinés avec un ET ; un critère omis n'est pas
+appliqué. Casse et accents sont ignorés pour les mots-clés.
+
+.. code-block:: python
+
+   journal.search(kinds="task", states="todo", signifiers="*")
+   journal.search(start="2026-11-01", end="2026-11-30", keyword="rapport")
+   journal.search(collection="Lecture", kinds=["note", "event"])
+
+Sauvegarde JSON
+---------------
+
+.. code-block:: python
+
+   from bujo import save_journal, load_journal
+
+   save_journal(journal, "journal.json")      # droits 600, écriture atomique
+   journal = load_journal("journal.json")
+
+Le fichier est du JSON lisible (pas de ``pickle``). Au chargement, chaque
+champ est revalidé ; un fichier invalide lève
+:class:`bujo.exceptions.InvalidFileFormatError` avec la position de
+l'erreur (par exemple ``entries[3] : ...``).
+
+Export Markdown
+---------------
+
+.. code-block:: python
+
+   from bujo import daily_log_to_markdown, save_markdown
+
+   texte = daily_log_to_markdown(journal.daily_log("2026-11-02"))
+   save_markdown(texte, "exports/2026-11-02.md")
+
+``monthly_log_to_markdown`` et ``collection_to_markdown`` fonctionnent de
+la même façon. Les textes saisis sont échappés pour ne pas être
+interprétés comme du Markdown ou du HTML.
+
 Gestion des erreurs
 -------------------
 
