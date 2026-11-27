@@ -1,5 +1,66 @@
-# Configuration des outils (pas encore du packaging : voir la partie
-# bonus du sujet pour la publication sur PyPI).
+[build-system]
+# setuptools >= 77 : nécessaire pour déclarer la licence avec une
+# expression SPDX (license = "MIT"), la méthode actuelle.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Nom de la *distribution* (celui de "pip install"). Le nom d'import
+# reste "bujo" : on écrit `pip install bujo-journal` puis `import bujo`.
+# Le nom "bujo" seul est déjà pris sur PyPI.
+name = "bujo-journal"
+dynamic = ["version"]
+description = "Bibliothèque Python pour gérer un Bullet Journal : tâches, événements, notes, logs, migration, recherche et sauvegarde JSON."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Équipe bujo" }]
+keywords = ["bullet journal", "bujo", "productivity", "journal", "todo"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Natural Language :: French",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+# La bibliothèque n'utilise que la bibliothèque standard : aucune
+# dépendance à l'installation.
+dependencies = []
+
+[project.optional-dependencies]
+# Mêmes outils que requirements.txt, installables avec
+# `pip install -e ".[dev]"`.
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "flake8>=7.0",
+    "interrogate>=1.7",
+    "sphinx>=7.0",
+    "build>=1.0",
+    "twine>=5.0",
+]
+
+[project.urls]
+# À remplacer par l'adresse réelle du dépôt avant la publication.
+Homepage = "https://github.com/VOTRE-COMPTE/bujo-journal"
+Repository = "https://github.com/VOTRE-COMPTE/bujo-journal"
+Changelog = "https://github.com/VOTRE-COMPTE/bujo-journal/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+# Liste explicite plutôt que la découverte automatique : sinon setuptools
+# pourrait embarquer tests/, docs/, examples/ ou logs/ dans le package.
+packages = ["bujo"]
+
+
+[tool.setuptools.dynamic]
+# Une seule source de vérité pour la version : bujo/__init__.py.
+version = { attr = "bujo.__version__" }
+
+# --- Configuration des outils -----------------------------------------
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -22,4 +83,4 @@ ignore-magic = false
 ignore-semiprivate = false
 ignore-private = false
 verbose = 1
-exclude = ["docs", "build"]
+exclude = ["docs", "build", "dist"]

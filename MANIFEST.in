@@ -1,0 +1,11 @@
+# Fichiers supplémentaires à inclure dans l'archive source (sdist).
+# Le code du package et pyproject.toml sont inclus automatiquement.
+include LICENSE
+include README.md
+include CHANGELOG.md
+include requirements.txt
+include .flake8
+recursive-include tests *.py
+recursive-include scripts *.py
+recursive-include docs *.rst *.py
+recursive-include examples *.py
