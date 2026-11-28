@@ -1,0 +1,119 @@
+name: Publication sur PyPI
+
+# Déploiement continu : déclenché par un tag de version (v1.0.0, v1.1.0...).
+# Le lancement manuel (workflow_dispatch) permet de tester le pipeline sur
+# une branche : dans ce cas on construit et on teste, sans publier.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Construire et tester le package
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      final: ${{ steps.tag.outputs.final }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Vérifier que le tag correspond à la version du package
+        id: tag
+        if: github.ref_type == 'tag'
+        run: python scripts/check_tag.py "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
+      # On ne publie jamais un package dont les tests échouent.
+      - name: Lancer les tests
+        run: |
+          flake8 .
+          interrogate .
+          pytest --cov --cov-fail-under=90
+
+      - name: Construire sdist et wheel
+        run: |
+          python -m build
+          twine check dist/*
+
+      - name: Tester le wheel dans un environnement vierge
+        run: |
+          python -m venv /tmp/clean-env
+          /tmp/clean-env/bin/pip install dist/*.whl
+          cd /tmp && /tmp/clean-env/bin/python "$GITHUB_WORKSPACE/scripts/smoke_test.py"
+
+      # Les deux jobs de publication réutilisent exactement ces fichiers :
+      # ce qui est testé ici est ce qui est publié (build reproductible).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publier sur TestPyPI
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Envoyer sur TestPyPI
+        env:
+          TWINE_USERNAME: __token__
+          # Jeton stocké dans les secrets GitHub, jamais dans le dépôt.
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
+          TWINE_REPOSITORY: testpypi
+        # --skip-existing : relancer le pipeline après un échec plus loin
+        # ne doit pas échouer parce que TestPyPI a déjà ces fichiers.
+        run: |
+          pip install twine
+          twine upload --skip-existing dist/*
+
+  publish-pypi:
+    name: Publier sur PyPI
+    needs: [build, publish-testpypi]
+    # Seulement pour une version stable X.Y.Z : une préversion (1.0.0rc1)
+    # s'arrête sur TestPyPI.
+    if: github.ref_type == 'tag' && needs.build.outputs.final == 'true'
+    runs-on: ubuntu-latest
+    # L'environnement "pypi" peut être configuré dans GitHub avec une
+    # approbation manuelle obligatoire avant le déploiement réel.
+    environment: pypi
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Envoyer sur PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        # Pas de --skip-existing ici : une version déjà publiée doit
+        # faire échouer le pipeline (une version PyPI est immuable).
+        run: |
+          pip install twine
+          twine upload dist/*
