@@ -11,3 +11,7 @@ interrogate>=1.7
 
 # Documentation
 sphinx>=7.0
+
+# Packaging et publication sur PyPI
+build>=1.0
+twine>=5.0
