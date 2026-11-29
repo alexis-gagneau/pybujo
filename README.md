@@ -206,6 +206,31 @@ Voir `docs/design.rst` (identifiant unique, table de transitions,
 opérations atomiques, vues instantanées, date du jour injectable,
 sauvegarde JSON...).
 
+## Déploiement (PyPI)
+
+Le pipeline `.github/workflows/publish.yml` se déclenche sur un tag de
+version (`v1.0.0`, `v1.0.1`...) : tests complets, build sdist + wheel,
+`twine check`, test de fumée du wheel installé dans un environnement
+vierge, puis publication sur **TestPyPI** d'abord et sur **PyPI** ensuite
+(seulement pour une version stable `X.Y.Z`, jamais pour une préversion).
+
+La publication lit deux secrets GitHub (*Settings → Secrets and variables
+→ Actions*), jamais le dépôt :
+
+| Secret | Contenu | Généré sur |
+|---|---|---|
+| `TEST_PYPI_API_TOKEN` | jeton d'API | test.pypi.org |
+| `PYPI_API_TOKEN` | jeton d'API | pypi.org |
+
+Tant qu'un secret est absent, le pipeline s'exécute entièrement (build,
+tests, test de fumée) et saute seulement l'étape de publication.
+
+Déclencher une release :
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
 ## License
 
 [MIT](LICENSE)
