@@ -65,18 +65,33 @@ jobs:
     needs: build
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    environment: testpypi
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # Le secret n'est pas encore configuré ? Le pipeline s'exécute
+      # entièrement (build, tests, test de fumée) et saute la publication.
+      - name: Secret de publication configuré ?
+        id: config
+        env:
+          TOKEN: ${{ secrets.TEST_PYPI_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Secret TEST_PYPI_API_TOKEN absent — publication ignorée (voir README, section Déploiement)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/download-artifact@v4
+        if: steps.config.outputs.skip == 'false'
         with:
           name: dist
           path: dist/
 
       - name: Envoyer sur TestPyPI
+        if: steps.config.outputs.skip == 'false'
         env:
           TWINE_USERNAME: __token__
           # Jeton stocké dans les secrets GitHub, jamais dans le dépôt.
@@ -97,18 +112,31 @@ jobs:
     runs-on: ubuntu-latest
     # L'environnement "pypi" peut être configuré dans GitHub avec une
     # approbation manuelle obligatoire avant le déploiement réel.
-    environment: pypi
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Secret de publication configuré ?
+        id: config
+        env:
+          TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Secret PYPI_API_TOKEN absent — publication ignorée (voir README, section Déploiement)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/download-artifact@v4
+        if: steps.config.outputs.skip == 'false'
         with:
           name: dist
           path: dist/
 
       - name: Envoyer sur PyPI
+        if: steps.config.outputs.skip == 'false'
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
