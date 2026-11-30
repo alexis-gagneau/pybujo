@@ -4,6 +4,13 @@ Toutes les évolutions notables du projet sont notées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
 le projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.0.1] - 2026-11-30
+
+### Corrigé
+- `py.typed` manquant du wheel publié : les outils de vérification de types
+  ne voyaient pas les annotations après installation. Ajout d'un contrôle du
+  marqueur au test de fumée pour que cela ne se reproduise pas.
+
 ## [1.0.0] - 2026-11-29
 
 ### Ajouté
