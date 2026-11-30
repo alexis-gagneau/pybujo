@@ -55,6 +55,9 @@ Changelog = "https://github.com/VOTRE-COMPTE/bujo-journal/blob/main/CHANGELOG.md
 # pourrait embarquer tests/, docs/, examples/ ou logs/ dans le package.
 packages = ["bujo"]
 
+[tool.setuptools.package-data]
+# py.typed signale aux outils (mypy, IDE) que le package est annoté.
+bujo = ["py.typed"]
 
 [tool.setuptools.dynamic]
 # Une seule source de vérité pour la version : bujo/__init__.py.
